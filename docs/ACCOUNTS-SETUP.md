@@ -5,8 +5,8 @@ Pocket Sense works without any of this. With no Supabase settings, the app hides
 ## Already done
 
 - A Supabase project called **Pocket Sense** (free plan, Singapore).
-- The database: the first four files in [`supabase/migrations/`](../supabase/migrations/) are applied (accounts, the daily job that erases deleted accounts, Ask's question counter). The fifth, `20261008000000_date_of_birth.sql`, replaces the birth year with a date of birth, adds the 13+ rule, the date-of-birth change rule, the parent-email rate limit and the cleanup of unfinished accounts. It is **not applied yet**: apply it through the Supabase connector (not `npx supabase db push`: see item 5 of the code to-do in [`notes/backend-status.md`](notes/backend-status.md)), then redeploy `request-consent`, `approve-consent`, `ask` and `delete-account` so they match it. **Do this before merging to `main`**: the Pages workflow publishes the app on every push to `main`, and the new app calls database functions that don't exist until the migration is applied.
-- The `delete-account`, `ask`, `request-consent` and `approve-consent` functions are deployed, but as the older versions: they read the old birth year and `delete-account` still sends through Resend. Redeploy all four after the migration. Ask still needs its AI secrets: see step 6.
+- The repository includes five migrations in [`supabase/migrations/`](../supabase/migrations/). Apply all five in order, including `20261008000000_date_of_birth.sql` (date of birth, 13+ rule, date-of-birth change rule, parent-email limits, unfinished-account cleanup), before deploying the current app to `main`.
+- The repository's current Edge Functions expect those schema changes. After applying migrations, deploy `request-consent`, `approve-consent`, `ask` and `delete-account` from this repo so runtime code matches the database.
 - [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) builds the app from the GitHub secrets and publishes it to GitHub Pages on every push to `main`.
 
 ## Where the keys live (and why nothing leaks)
@@ -59,7 +59,7 @@ All the app's own emails (parent approval, account deletion) go through [Brevo](
    - `EMAIL_FROM_NAME`: optional, defaults to `Pocket Sense`
    - `EMAIL_REPLY_TO`: optional, the contact address. When set, it's shown in every email's footer and used for replies.
    - `APP_URL`: `https://wilboards.github.io/PocketSense/`
-   - You can delete the old `RESEND_API_KEY` and `EMAIL_FROM` secrets, but only after `delete-account` has been redeployed (it still uses them until then).
+   - Any old `RESEND_API_KEY` and `EMAIL_FROM` secrets can be removed after you've confirmed no deployed functions still depend on them.
 4. Confirm-your-email and reset-password emails come from Supabase Auth itself, not from these functions. Supabase's built-in sender only mails members of your Supabase organization, a few per hour. For real users, go to Authentication → Emails → SMTP Settings and turn on custom SMTP with Brevo (host `smtp-relay.brevo.com`, port `587`; the login and the SMTP key are shown in Brevo under SMTP & API → SMTP, and the SMTP key is **not** the API key from step 1). Use the same verified sender. **The privacy policy says all these emails go through Brevo, so it is only true once this step is done.**
 
 While testing, use a second inbox you own as the "parent". It must not be an alias or a dotted variant of the child's address (me+kid@gmail.com or m.e@gmail.com count as the same inbox as me@gmail.com, and are refused).
@@ -72,7 +72,7 @@ In [Google Cloud Console](https://console.cloud.google.com) create an OAuth clie
 
 Ask sends a question plus a summary of what the user logged to a free AI model, through [NVIDIA NIM](https://build.nvidia.com) first and [OpenRouter](https://openrouter.ai) as the fallback. It only works for signed-in users who are 18 or older. Both free tiers are for prototypes: see [`notes/backend-status.md`](notes/backend-status.md) for the limits and [`notes/legal-minors-and-ai.md`](notes/legal-minors-and-ai.md) for the terms.
 
-1. The `ask_usage` migration and the `ask` function are already deployed (4 Oct 2026). To redeploy after a change: `npx supabase functions deploy ask`, or ask Claude to do it through the Supabase MCP.
+1. Make sure the `ask_usage` migration (`20261002000000_ask_usage.sql`) is applied and the `ask` function is deployed from this repo. To redeploy after a change: `npx supabase functions deploy ask`, or ask Claude to do it through the Supabase MCP.
 2. Get a key from each service: build.nvidia.com → your profile → **API Keys** (starts `nvapi-`), and openrouter.ai → **Keys → Create key**. Give the OpenRouter key a **credit limit** (for example $2) so a bug can't run up a bill. Test both on your own computer with the `curl` commands in [`notes/backend-status.md`](notes/backend-status.md) before using them.
 3. On openrouter.ai → **Settings → Privacy**: turn off any option that lets providers train on or log your prompts. Your users' spending goes through here.
 4. Pick a model on each service. Choose a plain "instruct" chat model, not a "reasoning/thinking" one (those spend the answer's token limit thinking and can break the JSON). OpenRouter's free models end in `:free`. Copy the exact IDs.
