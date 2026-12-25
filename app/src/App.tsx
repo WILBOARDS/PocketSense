@@ -28,6 +28,7 @@ import { Thinking } from './screens/Thinking';
 import { History } from './screens/History';
 import { Transactions } from './screens/Transactions';
 import { QuickLog } from './sheets/QuickLog';
+import { SkipMoment } from './sheets/SkipMoment';
 import { SignOutSheet } from './sheets/SignOut';
 import { WhySheet } from './sheets/WhySheet';
 import { UiContext, useUi, type LogPrefill, type ParkPrefill, type Screen, type Ui } from './ui';
@@ -57,6 +58,7 @@ export function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [log, setLog] = useState<{ prefill?: LogPrefill } | null>(null);
   const [whyId, setWhyId] = useState<string | null>(null);
+  const [skippedId, setSkippedId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
   const [photo, setPhotoState] = useState(loadPhoto);
@@ -132,16 +134,17 @@ export function App() {
   // Escape and the Android back button close the top layer first: Why sheet, then Quick log, then the screen.
   const closeTop = useCallback(() => {
     if (signOutOpen) setSignOutOpen(false);
+    else if (skippedId) setSkippedId(null);
     else if (whyId) setWhyId(null);
     else if (log) setLog(null);
     else if (screen !== 'home') go(RETURNS.includes(screen) ? from[screen] ?? 'home' : 'home');
-  }, [signOutOpen, whyId, log, screen, from, go]);
-  useBackButton((signOutOpen ? 1 : 0) + (whyId ? 1 : 0) + (log ? 1 : 0) + (screen !== 'home' ? 1 : 0), closeTop);
+  }, [signOutOpen, skippedId, whyId, log, screen, from, go]);
+  useBackButton((signOutOpen ? 1 : 0) + (skippedId ? 1 : 0) + (whyId ? 1 : 0) + (log ? 1 : 0) + (screen !== 'home' ? 1 : 0), closeTop);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && (signOutOpen || whyId || log)) closeTop(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && (signOutOpen || skippedId || whyId || log)) closeTop(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [signOutOpen, whyId, log, closeTop]);
+  }, [signOutOpen, skippedId, whyId, log, closeTop]);
 
   const { setPrefs } = store.actions;
   const hasData = !!store.data;
@@ -149,6 +152,7 @@ export function App() {
     now, screen, go, toast, photo, lang, layout,
     openLog: prefill => setLog({ prefill }),
     openWhy: id => setWhyId(id),
+    openSkipped: id => setSkippedId(id),
     think: prefill => { setParkPrefill(prefill ?? null); go('thinking'); },
     setPhoto: file => {
       resizePhoto(file)
@@ -255,6 +259,7 @@ export function App() {
   const layers = <>
     {log && <QuickLog prefill={log.prefill} onClose={() => setLog(null)} />}
     {whyId && <WhySheet purchaseId={whyId} onClose={() => setWhyId(null)} />}
+    {skippedId && <SkipMoment parkedId={skippedId} onClose={() => setSkippedId(null)} />}
     {signOutOpen && <SignOutSheet onClose={() => setSignOutOpen(false)} />}
   </>;
   const scroll = <div className="scroll" ref={scrollRef}>{screens}</div>;
@@ -325,7 +330,7 @@ export function App() {
   );
 }
 
-/** The red "Wait's over" block at the bottom of the desktop side panel, for the item that's waited longest. */
+/** The "Wait's over" block at the bottom of the desktop side panel, for the item that's waited longest. */
 function FirstReady() {
   const { data } = useStore();
   const { now } = useUi();
