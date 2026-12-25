@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PastePark } from '../components/PastePark';
 import { BackBar, StateView } from '../components/common';
-import { CooledShelf, WaitingRow, heatStyle } from '../components/Parked';
+import { CooledShelf, RemindButton, WaitingRow, heatStyle } from '../components/Parked';
 import { ReadyBanner } from '../components/ReadyBanner';
 import { PARK_CATS, parkCatLabel } from '../lib/constants';
 import { dayMonth, relDate, timeLeft } from '../lib/dates';
@@ -82,7 +82,7 @@ function ParkingPhone() {
           {filter === 'all' ? tr('Nothing waiting right now.', 'Tidak ada yang menunggu sekarang.') : tr('Nothing matches this filter.', 'Tidak ada yang cocok dengan filter ini.')}
         </div>
       )}
-      {waiting.map(k => <WaitingRow key={k.id} k={k} now={now} share={pct(k.price)} />)}
+      {waiting.map(k => <WaitingRow key={k.id} k={k} now={now} share={pct(k.price)} remind />)}
       <div className="rule" style={{ marginTop: 8 }} />
 
       <CooledShelf items={pk.cooled} now={now} />
@@ -139,7 +139,7 @@ function ParkingWide({ full }: { full: boolean }) {
     return st === 'ready' || st === 'waiting' ? 'var(--color-text)' : 'var(--color-neutral-700)';
   };
   const rowTone = (k: Parked) => ({ ready: ' surface', waiting: ' heat-wash', skipped: '', bought: '' })[stateOf(k)];
-  const decideBtn = (k: Parked) => stateOf(k) === 'ready' && (
+  const actionBtn = (k: Parked) => stateOf(k) === 'waiting' ? <RemindButton k={k} compact /> : stateOf(k) === 'ready' && (
     <button className="btn btn-primary" style={{ minHeight: full ? 32 : 36, padding: '0 12px', fontSize: 13, whiteSpace: 'nowrap' }} onClick={() => setDeciding(k)}>
       {tr('Decide', 'Putuskan')}
     </button>
@@ -195,7 +195,7 @@ function ParkingWide({ full }: { full: boolean }) {
                 <span role="cell" className="w6" style={{ textAlign: 'right' }}>{money(k.price)}</span>
                 <span role="cell" style={{ textAlign: 'right' }}>{pct(k.price)}</span>
                 <span role="cell" className="w6" style={{ color: statusColor(k) }}>{statusText(k)}</span>
-                <span role="cell" style={{ display: 'flex', justifyContent: 'flex-end' }}>{decideBtn(k)}</span>
+                <span role="cell" style={{ display: 'flex', justifyContent: 'flex-end' }}>{actionBtn(k)}</span>
               </div>
             ))}
           </div>
@@ -214,7 +214,7 @@ function ParkingWide({ full }: { full: boolean }) {
             <span className="t15 w6">{money(k.price)}</span><span className="t12 muted">{pct(k.price)}</span>
           </div>
           <span className="t13 w6" style={{ color: statusColor(k) }}>{statusText(k)}</span>
-          <span style={{ display: 'flex', justifyContent: 'flex-end' }}>{decideBtn(k)}</span>
+          <span style={{ display: 'flex', justifyContent: 'flex-end' }}>{actionBtn(k)}</span>
         </div>
       ))}
       {rows.length === 0 && (
