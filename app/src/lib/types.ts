@@ -46,6 +46,8 @@ export interface Parked {
   url?: string;
   /** Shop name from the link, e.g. Tokopedia. */
   src?: string;
+  /** Note to future you: why the user wanted it. Shown back when the wait ends, never sent to Ask. */
+  why?: string;
 }
 
 export type Feeling = 'worth' | 'meh' | 'regret';

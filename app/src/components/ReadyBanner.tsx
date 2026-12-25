@@ -1,5 +1,6 @@
 import { PARK_CATS } from '../lib/constants';
-import { capitalize, money, money0 } from '../lib/format';
+import { relDate } from '../lib/dates';
+import { capitalize, money } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { useData } from '../lib/store';
 import type { Parked } from '../lib/types';
@@ -7,15 +8,12 @@ import { useUi } from '../ui';
 
 /** Skip it / Wait longer / Buy it for a parked item whose wait is over. */
 export function useDecide() {
-  const { data, actions } = useData();
-  const { openLog, toast } = useUi();
+  const { actions } = useData();
+  const { openLog, openSkipped, toast } = useUi();
   return {
     skip: (k: Parked) => {
       actions.decideParked(k.id, 'skipped');
-      if (data.goal) {
-        actions.addContrib(`Skipped: ${capitalize(k.name)}`, k.price);
-        toast(tr(`${money0(k.price)} kept and added to ${data.goal.name}.`, `${money0(k.price)} disimpan dan masuk ke ${data.goal.name}.`));
-      } else toast(tr(`${money0(k.price)} kept.`, `${money0(k.price)} disimpan.`));
+      openSkipped(k.id);
     },
     wait: (k: Parked) => {
       actions.extendParked(k.id, 1440);
@@ -30,12 +28,14 @@ export function useDecide() {
 
 /**
  * "Wait's over · Still want the earbuds?" with the three choices.
- * block: the phone's full-width red block. bar: one row (half screen). panel: the desktop side panel.
+ * Dark, not red: red means an item is still hot, and this one has cooled off.
+ * block: the phone's full-width block. bar: one row (half screen). panel: the desktop side panel.
  */
 export function ReadyBanner({ k, variant = 'block', showSrc = true, onDone }: {
   k: Parked; variant?: 'block' | 'bar' | 'panel'; showSrc?: boolean; onDone?: () => void;
 }) {
   const decide = useDecide();
+  const { now } = useUi();
   const d = {
     skip: (x: Parked) => { decide.skip(x); onDone?.(); },
     wait: (x: Parked) => { decide.wait(x); onDone?.(); },
@@ -43,6 +43,11 @@ export function ReadyBanner({ k, variant = 'block', showSrc = true, onDone }: {
   };
   const label = [tr("Wait's over", 'Waktu tunggu selesai'), money(k.price), showSrc ? k.src : ''].filter(Boolean).join(' · ');
   const question = tr(`Still want the ${k.name}?`, `Masih mau ${k.name}?`);
+  const note = k.why && (
+    <div className="t14 pretty" style={{ lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+      {tr(`${relDate(k.createdAt, now)}, you wrote:`, `${relDate(k.createdAt, now)}, kamu menulis:`)} <span className="w6">“{k.why}”</span>
+    </div>
+  );
   const buttons = (
     <div className={`ready-actions is-${variant}`}>
       <button className="on-red solid w6" onClick={() => d.skip(k)}>{tr('Skip it', 'Lewati')}</button>
@@ -52,19 +57,21 @@ export function ReadyBanner({ k, variant = 'block', showSrc = true, onDone }: {
   );
   if (variant === 'bar') {
     return (
-      <div className="red-block ready-bar">
+      <div className="red-block cooled ready-bar">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
           <span className="t12 w6">{label}</span>
           <span className="t18 w8" style={{ overflowWrap: 'anywhere' }}>{question}</span>
+          {note}
         </div>
         {buttons}
       </div>
     );
   }
   return (
-    <div className={variant === 'panel' ? 'red-block ready-panel' : 'red-block'} style={variant === 'block' ? { borderBottom: '2px solid var(--color-bg)' } : undefined}>
+    <div className={variant === 'panel' ? 'red-block cooled ready-panel' : 'red-block cooled'} style={variant === 'block' ? { borderBottom: '2px solid var(--color-bg)' } : undefined}>
       <div className={variant === 'panel' ? 't12 w6' : 't13 w6'}>{label}</div>
       <div style={{ fontSize: variant === 'panel' ? 20 : 24, fontWeight: 800, lineHeight: 1.15, overflowWrap: 'anywhere' }}>{question}</div>
+      {note}
       {buttons}
     </div>
   );

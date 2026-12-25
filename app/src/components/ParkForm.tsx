@@ -6,6 +6,7 @@ import { tr } from '../lib/i18n';
 import { useData } from '../lib/store';
 import { useUi, type ParkPrefill } from '../ui';
 import { Dropdown, Switch } from './common';
+import { HoldButton } from './HoldButton';
 import { LinkIcon } from './icons';
 
 /** Dropdown value for "+ Your own…". */
@@ -24,6 +25,7 @@ export function ParkForm({ prefill, panel, onDone }: { prefill?: ParkPrefill; pa
   const [cat, setCat] = useState<string | null>(null);
   const [ownCat, setOwnCat] = useState('');
   const [promo, setPromo] = useState(false);
+  const [why, setWhy] = useState('');
   const [wait, setWait] = useState<WaitKey>('24h');
 
   const price = parseAmount(priceStr);
@@ -47,8 +49,10 @@ export function ParkForm({ prefill, panel, onDone }: { prefill?: ParkPrefill; pa
   const park = () => {
     actions.park({
       name: name.trim() || tr('Unnamed item', 'Barang tanpa nama'), price, minutes: WAITS[wait].minutes,
-      cat: parkCat, promo, url: prefill?.url, src: prefill?.src,
+      cat: parkCat, promo, url: prefill?.url, src: prefill?.src, why: why.trim() || undefined,
     });
+    // The side panel stays open, so it starts over for the next item.
+    if (panel) { setName(''); setPriceStr(''); setCat(null); setOwnCat(''); setPromo(false); setWhy(''); }
     go('parking');
     onDone?.();
     toast(tr(`Parked. We'll ask again in ${waitLabel(wait)}.`, `Diparkir. Kami tanya lagi dalam ${waitLabel(wait)}.`));
@@ -111,7 +115,12 @@ export function ParkForm({ prefill, panel, onDone }: { prefill?: ParkPrefill; pa
                     <button key={k} role="radio" aria-checked={wait === k} onClick={() => setWait(k)}>{waitLabel(k)}</button>
                   ))}
                 </div>
-                <button className="btn btn-primary btn-lg" onClick={park}>{tr(`Park it for ${waitLabel(wait)}`, `Parkir selama ${waitLabel(wait)}`)}</button>
+                <div className="field">
+                  <label htmlFor={`${id}-why`}>{tr('Note to future you (optional)', 'Catatan untuk dirimu nanti (opsional)')}</label>
+                  <input id={`${id}-why`} className="input input-lg" value={why} onChange={e => setWhy(e.target.value)} maxLength={120}
+                    placeholder={tr('I want this because…', 'Aku mau ini karena…')} autoComplete="off" />
+                </div>
+                <HoldButton onDone={park}>{tr(`Hold to park for ${waitLabel(wait)}`, `Tahan untuk parkir ${waitLabel(wait)}`)}</HoldButton>
               </>
             ) : (
               <div className="t15" style={{ lineHeight: 1.45 }}>
