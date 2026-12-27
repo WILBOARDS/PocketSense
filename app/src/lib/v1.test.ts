@@ -126,3 +126,13 @@ describe('Settings', () => {
     expect(maskEmail(null)).toBe('');
   });
 });
+
+describe('note to future you', () => {
+  it('is never part of what Ask sends to the AI', () => {
+    const d = base();
+    d.parking = [{ id: 'k', name: 'earbuds', price: 189000, createdAt: NOW - 1, endsAt: NOW + 1, outcome: 'pending', why: 'everyone in class has them' }];
+    const sent = JSON.stringify(askContext(d, NOW));
+    expect(sent).toContain('earbuds');
+    expect(sent).not.toContain('everyone in class');
+  });
+});

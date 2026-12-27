@@ -32,6 +32,8 @@ export interface Ui {
   go: (s: Screen) => void;
   openLog: (prefill?: LogPrefill) => void;
   openWhy: (purchaseId: string) => void;
+  /** The moment after "Skip it" on a parked item. */
+  openSkipped: (parkedId: string) => void;
   /** Opens "Thinking of buying", filled in from a shared or pasted link if there is one. */
   think: (prefill?: ParkPrefill) => void;
   toast: (msg: string) => void;

@@ -75,10 +75,21 @@ export function parkingStats(data: Data, now: number) {
     ready: pending.filter(k => k.endsAt <= now).sort((a, b) => a.endsAt - b.endsAt),
     waiting: pending.filter(k => k.endsAt > now).sort((a, b) => a.endsAt - b.endsAt),
     decided,
+    /** Everything ever skipped, for the cooled-off shelf. */
+    cooled: data.parking.filter(k => k.outcome === 'skipped').sort((a, b) => (b.decidedAt ?? 0) - (a.decidedAt ?? 0)),
     skipped,
     kept,
     saverLine,
   };
+}
+
+/**
+ * How hot a parked item still is: 1 when just parked, 0 once its wait is over.
+ * "Wait longer" keeps createdAt, so an extended item warms up only partway.
+ */
+export function heatOf(k: Pick<Parked, 'createdAt' | 'endsAt'>, now: number) {
+  const total = k.endsAt - k.createdAt;
+  return total > 0 ? Math.min(1, Math.max(0, (k.endsAt - now) / total)) : 0;
 }
 
 /** Purchases over the cooldown line that are old enough for a "was it worth it?" check-in. */

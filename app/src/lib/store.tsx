@@ -23,6 +23,7 @@ export interface ParkInput {
   promo?: boolean;
   url?: string;
   src?: string;
+  why?: string;
 }
 
 function makeActions(update: (fn: (d: Data) => Data) => void) {

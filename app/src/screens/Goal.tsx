@@ -77,7 +77,7 @@ export function Goal() {
       </div>
       {data.contribs.length === 0 && (
         <div className="t14 muted" style={{ padding: '0 20px 16px' }}>
-          {tr('Nothing added yet. Skipped buys from your parking lot land here too.', 'Belum ada. Barang yang kamu lewatkan dari parkiran juga masuk ke sini.')}
+          {tr('Nothing added yet. When you skip a parked item, you can move its price here.', 'Belum ada. Saat kamu melewatkan barang di parkiran, kamu bisa memindahkan harganya ke sini.')}
         </div>
       )}
       {data.contribs.slice().reverse().map(c => (

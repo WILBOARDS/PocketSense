@@ -1,6 +1,8 @@
 import { PurchaseRow, StateView } from '../components/common';
 import { GoalPhoto } from '../components/GoalPhoto';
 import { Gear, XSmall } from '../components/icons';
+import { WaitingRow } from '../components/Parked';
+import { ReadyBanner } from '../components/ReadyBanner';
 import { useAccount } from '../lib/account';
 import { dayKey, headDate } from '../lib/dates';
 import { goalStats, parkingStats, pendingLookbacks, weekStats } from '../lib/derive';
@@ -38,6 +40,7 @@ export function Home() {
       <div className="screen-fill">
         {head}
         <div className="rule" />
+        {!wiped && <Pause />}
         {wiped
           ? <StateView heading={tr('This phone is cleared', 'HP ini sudah dikosongkan')}
             body={tr('Sign in to bring your data back, or start fresh by logging a purchase.', 'Masuk untuk mengembalikan datamu, atau mulai dari awal dengan mencatat pembelian.')}
@@ -51,8 +54,9 @@ export function Home() {
 
   const week = weekStats(data, now);
   const g = goalStats(data, now);
-  const pk = parkingStats(data, now);
   const lookbacks = pendingLookbacks(data, now);
+  const askSignIn = acc.enabled && acc.status === 'out' && !acc.local.promptDismissed;
+  const prompts = lookbacks.length > 0 || askSignIn;
   const today = data.purchases.filter(p => dayKey(p.at) === dayKey(now)).sort(newestFirst);
 
   const paceLine = week.left < 0
@@ -65,15 +69,11 @@ export function Home() {
         ? tr(`At this pace you'll have about ${money(roughly(week.sunday))} left on Sunday.`, `Kalau begini terus, sisa uangmu sekitar ${money(roughly(week.sunday))} di hari Minggu.`)
         : tr(`At this pace you'll run short by about ${money(roughly(-week.sunday))} on Sunday.`, `Kalau begini terus, kamu akan kurang sekitar ${money(roughly(-week.sunday))} di hari Minggu.`);
 
-  const parkSub = [
-    pk.ready.length ? tr(`${pk.ready.length} ready`, `${pk.ready.length} siap`) : '',
-    pk.waiting.length ? tr(`${pk.waiting.length} waiting`, `${pk.waiting.length} menunggu`) : '',
-  ].filter(Boolean).join(' · ') || tr('Empty', 'Kosong');
-
   return (
     <div className="screen">
       {head}
       <div className="rule" />
+      <Pause />
       <div style={{ padding: '20px 20px 24px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="t13 muted">{week.left >= 0 ? tr('Left this week', 'Sisa minggu ini') : tr('Over this week', 'Lebih minggu ini')}</div>
         <div style={{ fontSize: 56, fontWeight: 800, lineHeight: 0.95, letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>{money(Math.abs(week.left))}</div>
@@ -106,12 +106,7 @@ export function Home() {
           <button className="btn btn-secondary" style={{ minHeight: 44, padding: '0 16px' }} onClick={() => go('goal-setup')}>{tr('Set a goal', 'Buat target')}</button>
         </div>
       )}
-      <div className="rule" />
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8, padding: '16px 20px' }}>
-        <HomeTile title={tr('Thinking of buying…', 'Mau beli sesuatu…')} sub={tr('Check it first', 'Cek dulu')} onClick={() => go('thinking')} />
-        <HomeTile title={tr('Parking lot', 'Parkiran')} sub={parkSub} accent={pk.ready.length > 0} onClick={() => go('parking')} />
-      </div>
+      <div className="rule" style={{ marginBottom: prompts ? 16 : 0 }} />
 
       {lookbacks.length > 0 && (
         <div className="surface" style={{ margin: '0 20px 16px', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -124,7 +119,7 @@ export function Home() {
           <button className="btn btn-primary" style={{ minHeight: 44, padding: '0 16px' }} onClick={() => go('lookback')}>{tr('Answer', 'Jawab')}</button>
         </div>
       )}
-      {acc.enabled && acc.status === 'out' && !acc.local.promptDismissed && (
+      {askSignIn && (
         <div className="sign-prompt">
           <div style={{ padding: '14px 0 14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="t15 w6">{tr('Sign in to use Pocket Sense on your PC', 'Masuk untuk memakai Pocket Sense di PC')}</div>
@@ -139,7 +134,7 @@ export function Home() {
           </button>
         </div>
       )}
-      <div className="rule" />
+      {prompts && <div className="rule" />}
 
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '16px 20px 8px' }}>
         <div className="t16 w8">{tr('Today', 'Hari ini')}</div>
@@ -155,12 +150,29 @@ export function Home() {
   );
 }
 
-function HomeTile({ title, sub, accent, onClick }: { title: string; sub: string; accent?: boolean; onClick: () => void }) {
+/** The first thing on Home: decide on what has cooled off, or park what's tempting you now. */
+function Pause() {
+  const { data } = useData();
+  const { now, go } = useUi();
+  const pk = parkingStats(data, now);
+  const { weekMoney } = weekStats(data, now);
+  const next = pk.waiting[0];
+  const live = pk.ready.length + pk.waiting.length;
   return (
-    <button className="btn btn-secondary" onClick={onClick}
-      style={{ minHeight: 64, padding: '10px 12px', fontSize: 14, fontWeight: 600, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2 }}>
-      <span>{title}</span>
-      <span className={accent ? 't12 accent-text' : 't12 muted'} style={{ fontWeight: 400 }}>{sub}</span>
-    </button>
+    <>
+      {pk.ready[0] && <ReadyBanner k={pk.ready[0]} />}
+      <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="stack" style={{ gap: 4 }}>
+          <div style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{tr('Tempted by something?', 'Lagi tergoda sesuatu?')}</div>
+          <div className="t14 muted">{tr('Park it, and decide once it cools off.', 'Parkir dulu, putuskan setelah reda.')}</div>
+        </div>
+        <div className="wrap-row">
+          <button className="btn btn-primary btn-md" onClick={() => go('thinking')}>{tr('Park something', 'Parkir barang')}</button>
+          <button className="btn btn-secondary btn-md" onClick={() => go('parking')}>{tr('Parking lot', 'Parkiran')}{live > 0 && ` · ${live}`}</button>
+        </div>
+      </div>
+      {next && <WaitingRow k={next} now={now} share={Math.round((next.price / Math.max(1, weekMoney)) * 100)} />}
+      <div className="rule" />
+    </>
   );
 }

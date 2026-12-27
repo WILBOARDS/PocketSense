@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classify } from './classify';
 import { dayLabel, dayOfWeek, startOfWeek, timeLeft, weekRange } from './dates';
-import { goalStats, parkingStats, pendingLookbacks, repeatCandidates, weekStats } from './derive';
+import { goalStats, heatOf, parkingStats, pendingLookbacks, repeatCandidates, weekStats } from './derive';
 import { cleanAmount, money, money0, ord } from './format';
 import { insights } from './insights';
 import { emptyData } from './store';
@@ -138,6 +138,22 @@ describe('week, goal, parking', () => {
     expect(pk.waiting.map(k => k.id)).toEqual(['a']);
     expect(pk.decided.map(k => k.id)).toEqual(['c', 'd']);
     expect(pk.saverLine).toBe('You skipped 1 of 2 parked items this month and kept $42.');
+  });
+  it('cools a parked item from 1 to 0 over its wait, and keeps it half warm when the wait is doubled', () => {
+    const k = { createdAt: NOW, endsAt: NOW + 1000 };
+    expect(heatOf(k, NOW)).toBe(1);
+    expect(heatOf(k, NOW + 250)).toBe(0.75);
+    expect(heatOf(k, NOW + 5000)).toBe(0);
+    expect(heatOf({ createdAt: NOW, endsAt: NOW + 2000 }, NOW + 1000)).toBe(0.5);
+    expect(heatOf({ createdAt: NOW, endsAt: NOW }, NOW)).toBe(0);
+    expect(heatOf(k, NOW - 500)).toBe(1);
+  });
+  it('keeps every skipped item on the cooled-off shelf, newest first, not just this month', () => {
+    const d = base();
+    const item = (id: string, outcome: 'skipped' | 'bought' | 'pending', decidedAt?: number) =>
+      ({ id, name: id, price: 9, createdAt: 1, endsAt: 2, outcome, decidedAt });
+    d.parking = [item('old', 'skipped', at(20, 9, 0, 6)), item('new', 'skipped', at(14, 9)), item('bought', 'bought', at(15, 9)), item('open', 'pending')];
+    expect(parkingStats(d, NOW).cooled.map(k => k.id)).toEqual(['new', 'old']);
   });
   it('offers a look-back 14 days after a bigger non-essential buy', () => {
     const d = base();

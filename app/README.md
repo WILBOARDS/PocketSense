@@ -32,6 +32,8 @@ How sync works: the account keeps one copy of the app data with a version number
 | `src/layout.ts` | Which layout the window width calls for: phone, half screen or full window |
 | `src/components/Shell.tsx` | Half-screen top bar and tabs, full-window sidebar |
 | `src/components/LogPanel.tsx`, `ParkForm.tsx`, `PastePark.tsx`, `ReadyBanner.tsx` | Logging by typing, the Park it form, paste-a-link, and "Wait's over" choices, shared by the layouts |
+| `src/lib/reminder.ts` | The calendar file behind "Remind me" |
+| `src/components/Parked.tsx`, `HoldButton.tsx` | A waiting item that cools down, the cooled-off shelf, and press-and-hold to park |
 | `src/screens/History.tsx` | History on bigger windows (list at half screen; search, totals and table at full window) |
 | `src/screens/` | One file per screen: Home, Transactions (Spending), Insights (Week), Ask, Goal, Thinking (Park it), Parking, Lookback, Onboarding (+ GoalSetup) |
 | `src/lib/i18n.ts` | English / Indonesian. Strings are written in place as `tr('English', 'Indonesia')` |
@@ -39,7 +41,7 @@ How sync works: the account keeps one copy of the app data with a version number
 | `src/lib/share.ts` | Reads a product name, price and shop from a shared or pasted link |
 | `src/lib/ask.ts` | What Ask sends to the AI (a summary, no account details) and checks the answer |
 | `../supabase/functions/ask/` | The server side of Ask: checks the user, counts questions, calls a free AI model through NVIDIA NIM and/or OpenRouter |
-| `src/sheets/` | Quick log and "Why?" bottom sheets |
+| `src/sheets/` | Quick log, "Why?" and the moment after "Skip it" |
 | `src/lib/classify.ts` | Need / Useful / Want / Invest scoring and its reasons |
 | `src/lib/insights.ts` | Pattern cards and stats. The formulas are documented at the top |
 | `src/lib/derive.ts` | Week money, goal progress, parking lot, look-back queue, repeat chips |
@@ -53,6 +55,17 @@ How sync works: the account keeps one copy of the app data with a version number
 | `src/styles/app.css` | App layout and shared patterns built on the design tokens |
 
 ## Differences from the prototype
+
+Pause first:
+
+- **Home opens with the pause** (decide on what's ready, or park something) and the weekly number comes after it. The two tiles are gone.
+- **Red means a parked item is still hot.** It drains to grey over the wait (`heatOf` in `lib/derive.ts`), so "Wait's over" is dark, not red. "Wait longer" warms the item only partway.
+- **Parking is press and hold.** Two taps, a keyboard, a screen reader or reduced motion also work.
+- **"I want this because…"** is an optional note, shown back when the wait ends. It syncs with the item and is never sent to Ask.
+- **"Skip it" asks before adding to the goal.** The prototype added the price by itself, but skipping doesn't mean the money was set aside.
+- **"Remind me"** (Parking lot) makes a calendar file for the end of the wait, on the device, with no server. It never names the item, and moves to 8:00 if the wait ends between 22:00 and 8:00. Prototype: how each phone opens the file is still to be tested.
+- **Cooled off** keeps everything skipped, with the note and without prices. It replaces the skipped rows in "Decided this month" on the phone.
+- **No streaks, guilt or random rewards**, on purpose: many users are students, some under 18.
 
 V1:
 

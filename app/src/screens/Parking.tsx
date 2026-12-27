@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PastePark } from '../components/PastePark';
 import { BackBar, StateView } from '../components/common';
+import { CooledShelf, RemindButton, WaitingRow, heatStyle } from '../components/Parked';
 import { ReadyBanner } from '../components/ReadyBanner';
 import { PARK_CATS, parkCatLabel } from '../lib/constants';
 import { dayMonth, relDate, timeLeft } from '../lib/dates';
@@ -32,7 +33,7 @@ function ParkingPhone() {
     </button>
   );
 
-  if (!pk.ready.length && !pk.waiting.length && !pk.decided.length) {
+  if (!pk.ready.length && !pk.waiting.length && !pk.decided.length && !pk.cooled.length) {
     return (
       <div className="screen-fill">
         <BackBar title={tr('Parking lot', 'Parkiran')} onBack={() => go('home')} />
@@ -58,6 +59,7 @@ function ParkingPhone() {
     ...usedCats.map(c => ({ v: c.id, label: tr(c.en, c.id_) })),
   ];
   const pct = (price: number) => Math.round((price / Math.max(1, weekMoney)) * 100);
+  const bought = pk.decided.filter(k => k.outcome === 'bought');
 
   return (
     <div className="screen">
@@ -80,43 +82,20 @@ function ParkingPhone() {
           {filter === 'all' ? tr('Nothing waiting right now.', 'Tidak ada yang menunggu sekarang.') : tr('Nothing matches this filter.', 'Tidak ada yang cocok dengan filter ini.')}
         </div>
       )}
-      {waiting.map(k => (
-        <div key={k.id} className="row" style={{ padding: '14px 20px' }}>
-          <div className="row-main" style={{ gap: 6 }}>
-            <span className="row-title">{capitalize(k.name)}</span>
-            <span className="row-meta">
-              {[money(k.price), tr(`${pct(k.price)}% of your week`, `${pct(k.price)}% dari jatah minggu`), k.src].filter(Boolean).join(' · ')}
-            </span>
-            {(k.cat || k.promo) && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {k.cat && <span className="tag-box" style={{ borderColor: 'var(--color-text)' }}>{parkCatLabel(k.cat)}</span>}
-                {k.promo && <span className="tag-box tag-promo">Promo</span>}
-              </div>
-            )}
-          </div>
-          <span className="t14 w6" style={{ whiteSpace: 'nowrap' }}>{timeLeft(k.endsAt - now)}</span>
-        </div>
-      ))}
+      {waiting.map(k => <WaitingRow key={k.id} k={k} now={now} share={pct(k.price)} remind />)}
       <div className="rule" style={{ marginTop: 8 }} />
 
-      <div className="section-title">{tr('Decided this month', 'Diputuskan bulan ini')}</div>
-      {pk.decided.length === 0 && <div className="t14 muted" style={{ padding: '0 20px 16px' }}>{tr('Nothing decided yet.', 'Belum ada yang diputuskan.')}</div>}
-      {pk.decided.map(k => {
-        const skipped = k.outcome === 'skipped';
-        return (
+      <CooledShelf items={pk.cooled} now={now} />
+      {bought.length > 0 && <>
+        {pk.cooled.length > 0 && <div className="rule" />}
+        <div className="section-title">{tr('Bought after waiting, this month', 'Dibeli setelah menunggu, bulan ini')}</div>
+        {bought.map(k => (
           <div key={k.id} className="row">
-            <div className="row-main">
-              <span className="row-title">{capitalize(k.name)}</span>
-              <span className="row-meta">{money(k.price)} · {relDate(k.decidedAt, now)}</span>
-            </div>
-            <span className="tag-box" style={skipped
-              ? { background: 'var(--color-text)', color: 'var(--color-bg)', borderColor: 'var(--color-text)' }
-              : { background: 'transparent', color: 'var(--color-text)', borderColor: 'var(--color-text)' }}>
-              {skipped ? tr('Skipped', 'Dilewati') : tr('Bought', 'Dibeli')}
-            </span>
+            <span className="row-title">{capitalize(k.name)}</span>
+            <span className="row-meta">{money(k.price)} · {relDate(k.decidedAt, now)}</span>
           </div>
-        );
-      })}
+        ))}
+      </>}
       <div style={{ height: 24 }} />
     </div>
   );
@@ -157,9 +136,10 @@ function ParkingWide({ full }: { full: boolean }) {
   };
   const statusColor = (k: Parked) => {
     const st = stateOf(k);
-    return st === 'ready' ? 'var(--color-accent-700)' : st === 'waiting' ? 'var(--color-text)' : 'var(--color-neutral-700)';
+    return st === 'ready' || st === 'waiting' ? 'var(--color-text)' : 'var(--color-neutral-700)';
   };
-  const decideBtn = (k: Parked) => stateOf(k) === 'ready' && (
+  const rowTone = (k: Parked) => ({ ready: ' surface', waiting: ' heat-wash', skipped: '', bought: '' })[stateOf(k)];
+  const actionBtn = (k: Parked) => stateOf(k) === 'waiting' ? <RemindButton k={k} compact /> : stateOf(k) === 'ready' && (
     <button className="btn btn-primary" style={{ minHeight: full ? 32 : 36, padding: '0 12px', fontSize: 13, whiteSpace: 'nowrap' }} onClick={() => setDeciding(k)}>
       {tr('Decide', 'Putuskan')}
     </button>
@@ -205,7 +185,7 @@ function ParkingWide({ full }: { full: boolean }) {
               <span role="columnheader">{tr('Status', 'Status')}</span><span role="columnheader" />
             </div>
             {rows.map(k => (
-              <div key={k.id} className="wide-tr" role="row" style={stateOf(k) === 'ready' ? { background: 'var(--color-accent-100)' } : undefined}>
+              <div key={k.id} className={`wide-tr${rowTone(k)}`} role="row" style={heatStyle(k, now)}>
                 <span role="cell" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span className="w6" style={{ overflowWrap: 'anywhere' }}>{capitalize(k.name)}</span>
                   {k.src && <span className="t12 muted">{k.src}</span>}
@@ -215,13 +195,13 @@ function ParkingWide({ full }: { full: boolean }) {
                 <span role="cell" className="w6" style={{ textAlign: 'right' }}>{money(k.price)}</span>
                 <span role="cell" style={{ textAlign: 'right' }}>{pct(k.price)}</span>
                 <span role="cell" className="w6" style={{ color: statusColor(k) }}>{statusText(k)}</span>
-                <span role="cell" style={{ display: 'flex', justifyContent: 'flex-end' }}>{decideBtn(k)}</span>
+                <span role="cell" style={{ display: 'flex', justifyContent: 'flex-end' }}>{actionBtn(k)}</span>
               </div>
             ))}
           </div>
         </div>
       ) : rows.map(k => (
-        <div key={k.id} className="half-park-row" style={stateOf(k) === 'ready' ? { background: 'var(--color-accent-100)' } : undefined}>
+        <div key={k.id} className={`half-park-row${rowTone(k)}`} style={heatStyle(k, now)}>
           <div className="row-main" style={{ gap: 4 }}>
             <span className="row-title">{capitalize(k.name)}</span>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -234,7 +214,7 @@ function ParkingWide({ full }: { full: boolean }) {
             <span className="t15 w6">{money(k.price)}</span><span className="t12 muted">{pct(k.price)}</span>
           </div>
           <span className="t13 w6" style={{ color: statusColor(k) }}>{statusText(k)}</span>
-          <span style={{ display: 'flex', justifyContent: 'flex-end' }}>{decideBtn(k)}</span>
+          <span style={{ display: 'flex', justifyContent: 'flex-end' }}>{actionBtn(k)}</span>
         </div>
       ))}
       {rows.length === 0 && (
@@ -243,6 +223,8 @@ function ParkingWide({ full }: { full: boolean }) {
             : tr('Nothing parked yet. Paste a link to park something.', 'Belum ada yang diparkir. Tempel link untuk memarkir barang.')}
         </div>
       )}
+      {pk.cooled.length > 0 && !full && <div className="rule" />}
+      <CooledShelf items={pk.cooled} now={now} pad={pad} />
       <div style={{ height: 24 }} />
 
       {deciding && (
