@@ -714,8 +714,9 @@ export function ChangeBirthDate() {
 
 // ─── Privacy policy ───────────────────────────────────────────────────────────
 
-// Fill these in before publishing the app.
-const POLICY_UPDATED = '[date]';
+// Change this date whenever the text below changes.
+const policyUpdated = () => tr('27 December 2026', '27 Desember 2026');
+// Fill this in before inviting real users. It is public.
 const CONTACT_EMAIL = '[contact email]';
 
 export function PrivacyText() {
@@ -750,7 +751,7 @@ export function PrivacyText() {
   ];
   return (
     <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 20, fontSize: 15, lineHeight: 1.55 }}>
-      <div className="t13 muted">{tr('Last updated', 'Terakhir diperbarui')} {POLICY_UPDATED}</div>
+      <div className="t13 muted">{tr('Last updated', 'Terakhir diperbarui')} {policyUpdated()}</div>
       {parts.map(([h, p]) => (
         <div key={h} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ fontSize: 17, fontWeight: 800 }}>{h}</div>
