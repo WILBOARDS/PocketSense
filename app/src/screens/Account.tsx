@@ -716,8 +716,8 @@ export function ChangeBirthDate() {
 
 // Change this date whenever the text below changes.
 const policyUpdated = () => tr('27 December 2026', '27 Desember 2026');
-// Fill this in before inviting real users. It is public.
-const CONTACT_EMAIL = '[contact email]';
+// Public: anyone can read it in the policy.
+const CONTACT_EMAIL = 'wilbert@prodeuslab.com';
 
 export function PrivacyText() {
   const parts: [string, string][] = [
