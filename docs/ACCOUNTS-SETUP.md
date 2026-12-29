@@ -105,7 +105,7 @@ Add a new file to `supabase/migrations/` (never edit one that's already applied)
 
 ## Before real users sign up
 
-- Replace `[date]` and `[contact email]` in the privacy policy (`app/src/screens/Account.tsx`, `POLICY_UPDATED` and `CONTACT_EMAIL`).
+- Check that the privacy policy's contact address (`app/src/screens/Account.tsx`, `CONTACT_EMAIL`) is an inbox someone reads, and keep `policyUpdated` there in step with the text.
 - Own a domain, authenticate it in Brevo, and switch `EMAIL_FROM_ADDRESS` to an address on it, so parents' emails arrive.
 - The privacy policy and the under-18 flow follow the design. They are **not legal advice**. Ask someone who knows Indonesia's UU PDP before this becomes a real product.
 - The goal photo is not synced. It stays on the device where you added it.
